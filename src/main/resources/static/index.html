@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STOCKR — Inventory Control</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Design System ────────────────────────────────── */
+    :root {
+      --bg:        #0a0b0d;
+      --surface:   #111316;
+      --border:    #1e2127;
+      --border-2:  #2a2f39;
+      --text:      #e2e5ec;
+      --muted:     #6b7385;
+      --accent:    #00e5a0;
+      --accent-dim:#00c487;
+      --danger:    #ff4d6a;
+      --warn:      #f5a623;
+      --mono:      'Space Mono', monospace;
+      --sans:      'DM Sans', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ───────────────────────────────────────── */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 0 32px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      font-family: var(--mono);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+    }
+
+    .logo span { color: var(--muted); }
+
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .status-dot {
+      width: 7px; height: 7px;
+      background: var(--accent);
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 6px;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* ── Layout ───────────────────────────────────────── */
+    main {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      flex: 1;
+    }
+
+    aside {
+      border-right: 1px solid var(--border);
+      background: var(--surface);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    section.content {
+      padding: 28px 32px;
+      overflow: auto;
+    }
+
+    /* ── Stats Cards ──────────────────────────────────── */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 16px 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 3px; height: 100%;
+      background: var(--accent);
+    }
+
+    .stat-card.warn::before { background: var(--warn); }
+    .stat-card.danger::before { background: var(--danger); }
+
+    .stat-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-family: var(--mono);
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1;
+    }
+
+    /* ── Section Header ───────────────────────────────── */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* ── Table ────────────────────────────────────────── */
+    .table-wrap {
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    thead {
+      background: rgba(255,255,255,0.02);
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      text-transform: uppercase;
+      padding: 10px 16px;
+      text-align: left;
+      font-weight: 400;
+    }
+
+    td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      vertical-align: middle;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    tr:hover td { background: rgba(255,255,255,0.015); }
+
+    .sku {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .price {
+      font-family: var(--mono);
+      color: var(--accent);
+    }
+
+    .stock-badge {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 2px 8px;
+      display: inline-block;
+    }
+
+    .stock-badge.ok    { color: var(--accent); background: rgba(0,229,160,0.08); }
+    .stock-badge.low   { color: var(--warn);   background: rgba(245,166,35,0.1); }
+    .stock-badge.empty { color: var(--danger);  background: rgba(255,77,106,0.1); }
+
+    .cat-chip {
+      font-size: 11px;
+      padding: 2px 8px;
+      border: 1px solid var(--border-2);
+      color: var(--muted);
+      display: inline-block;
+    }
+
+    /* ── Stock Controls ───────────────────────────────── */
+    .stock-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-stock {
+      width: 26px; height: 26px;
+      border: 1px solid var(--border-2);
+      background: transparent;
+      color: var(--text);
+      font-size: 16px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.15s;
+      font-family: var(--mono);
+    }
+
+    .btn-stock:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-stock.minus:hover { border-color: var(--danger); color: var(--danger); }
+
+    /* ── Sidebar Form ─────────────────────────────────── */
+    .sidebar-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-family: var(--mono);
+    }
+
+    input, select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      font-family: var(--sans);
+      font-size: 13px;
+      outline: none;
+      transition: border 0.15s;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    input::placeholder { color: var(--border-2); }
+
+    .btn-primary {
+      width: 100%;
+      padding: 10px;
+      background: var(--accent);
+      color: #000;
+      border: none;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: background 0.15s;
+      text-transform: uppercase;
+    }
+
+    .btn-primary:hover { background: var(--accent-dim); }
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* ── Delete btn ───────────────────────────────────── */
+    .btn-del {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 4px 6px;
+      font-size: 12px;
+      transition: all 0.15s;
+    }
+    .btn-del:hover { color: var(--danger); border-color: var(--danger); }
+
+    /* ── Toast ────────────────────────────────────────── */
+    #toast {
+      position: fixed;
+      bottom: 24px; right: 24px;
+      padding: 12px 20px;
+      font-family: var(--mono);
+      font-size: 12px;
+      border-left: 3px solid var(--accent);
+      background: var(--surface);
+      color: var(--text);
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(.16,1,.3,1);
+      z-index: 999;
+      max-width: 360px;
+    }
+
+    #toast.show { transform: translateY(0); opacity: 1; }
+    #toast.error { border-left-color: var(--danger); }
+
+    /* ── Empty / Loading ──────────────────────────────── */
+    .empty-row td {
+      text-align: center;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 40px;
+    }
+
+    /* ── Search ───────────────────────────────────────── */
+    .search-wrap {
+      position: relative;
+    }
+
+    .search-wrap input {
+      padding-left: 32px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 10px; top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: 13px;
+      pointer-events: none;
+    }
+
+    /* ── Divider ──────────────────────────────────────── */
+    hr { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+  </style>
+</head>
+<body>
+
+  <!-- ── HEADER ─────────────────────────────────────────── -->
+  <header>
+    <div class="logo">STOCKR<span>.io</span></div>
+    <div class="header-meta">
+      <span><span class="status-dot"></span>CONNECTED</span>
+      <span id="clock">—</span>
+    </div>
+  </header>
+
+  <!-- ── MAIN ───────────────────────────────────────────── -->
+  <main>
+
+    <!-- SIDEBAR: Add Product Form -->
+    <aside>
+      <div>
+        <div class="sidebar-label">// New Product</div>
+
+        <div class="form-group">
+          <label>Product Name</label>
+          <input id="f-name" type="text" placeholder="e.g. Wireless Headphones" />
+        </div>
+        <div class="form-group">
+          <label>SKU</label>
+          <input id="f-sku" type="text" placeholder="e.g. ELEC-WBH-001" />
+        </div>
+        <div class="form-group">
+          <label>Price ($)</label>
+          <input id="f-price" type="number" min="0" step="0.01" placeholder="0.00" />
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          <select id="f-category">
+            <option value="">— Select —</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Initial Stock</label>
+          <input id="f-stock" type="number" min="0" placeholder="0" />
+        </div>
+        <div class="form-group">
+          <label>Warehouse Location</label>
+          <input id="f-location" type="text" placeholder="e.g. Shelf 3B" />
+        </div>
+
+        <button class="btn-primary" id="btn-add">+ ADD PRODUCT</button>
+      </div>
+
+      <hr />
+
+      <div>
+        <div class="sidebar-label">// Low Stock Alert</div>
+        <p style="font-size:12px; color:var(--muted); line-height:1.6;">
+          Products showing <span style="color:var(--warn)">●</span> WARN have ≤ 20 units.<br>
+          Products showing <span style="color:var(--danger)">●</span> EMPTY have 0 units.
+        </p>
+      </div>
+    </aside>
+
+    <!-- CONTENT: Stats + Table -->
+    <section class="content">
+
+      <!-- Stats -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">Total Products</div>
+          <div class="stat-value" id="stat-total">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total Units</div>
+          <div class="stat-value" id="stat-units">—</div>
+        </div>
+        <div class="stat-card warn">
+          <div class="stat-label">Low Stock</div>
+          <div class="stat-value" id="stat-low">—</div>
+        </div>
+        <div class="stat-card danger">
+          <div class="stat-label">Out of Stock</div>
+          <div class="stat-value" id="stat-empty">—</div>
+        </div>
+      </div>
+
+      <!-- Table Header -->
+      <div class="section-header">
+        <div class="section-title">// Inventory Ledger</div>
+        <div class="search-wrap" style="width:220px">
+          <span class="search-icon">⌕</span>
+          <input id="search" type="text" placeholder="Search products…" />
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>SKU</th>
+              <th>Category</th>
+              <th>Price</th>
+              <th>Location</th>
+              <th>Stock</th>
+              <th>Adjust</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="product-table-body">
+            <tr class="empty-row"><td colspan="8">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast notification -->
+  <div id="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
